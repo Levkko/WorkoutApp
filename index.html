@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тренування</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #ffffff;
+            color: #333;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        body.dark {
+            background: #1a1a1a;
+            color: #e0e0e0;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: #f8f8f8;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        body.dark .header {
+            background: #2a2a2a;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .burger-btn, .add-btn {
+            width: 40px;
+            height: 40px;
+            border: none;
+            background: none;
+            font-size: 24px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: background 0.2s;
+        }
+
+        .burger-btn:hover, .add-btn:hover {
+            background: rgba(0,0,0,0.05);
+        }
+
+        body.dark .burger-btn:hover, body.dark .add-btn:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        .sidebar {
+            position: fixed;
+            left: -300px;
+            top: 0;
+            width: 300px;
+            height: 100%;
+            background: #fff;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+            transition: left 0.3s;
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        body.dark .sidebar {
+            background: #2a2a2a;
+        }
+
+        .sidebar.open {
+            left: 0;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            z-index: 999;
+        }
+
+        .overlay.show {
+            display: block;
+        }
+
+        .menu-item {
+            padding: 15px;
+            margin: 10px 0;
+            cursor: pointer;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: background 0.2s;
+        }
+
+        .menu-item:hover {
+            background: rgba(0,0,0,0.05);
+        }
+
+        body.dark .menu-item:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        .day-list {
+            padding: 20px;
+            max-height: calc(100vh - 80px);
+            overflow-y: auto;
+        }
+
+        .day-card {
+            background: #f0f0f0;
+            padding: 20px;
+            margin: 10px 0;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            position: relative;
+        }
+
+        body.dark .day-card {
+            background: #2a2a2a;
+        }
+
+        .day-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .day-card.dragging {
+            opacity: 0.5;
+        }
+
+        .day-card.selected {
+            outline: 3px solid #4CAF50;
+        }
+
+        .day-icon {
+            font-size: 36px;
+            min-width: 50px;
+            text-align: center;
+        }
+
+        .day-info {
+            flex: 1;
+        }
+
+        .day-name {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .day-menu {
+            font-size: 20px;
+            padding: 5px;
+            cursor: pointer;
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: #fff;
+            padding: 30px;
+            border-radius: 16px;
+            max-width: 400px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        body.dark .modal-content {
+            background: #2a2a2a;
+        }
+
+        .modal-title {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            background: #fff;
+            color: #333;
+        }
+
+        body.dark input, body.dark textarea {
+            background: #1a1a1a;
+            color: #e0e0e0;
+            border-color: #444;
+        }
+
+        .icon-picker, .color-picker {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .icon-option, .color-option {
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            font-size: 24px;
+            transition: all 0.2s;
+        }
+
+        body.dark .icon-option, body.dark .color-option {
+            border-color: #444;
+        }
+
+        .icon-option.selected, .color-option.selected {
+            border-color: #4CAF50;
+            background: rgba(76, 175, 80, 0.1);
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            margin: 5px;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #45a049;
+        }
+
+        .btn-secondary {
+            background: #ddd;
+            color: #333;
+        }
+
+        body.dark .btn-secondary {
+            background: #444;
+            color: #e0e0e0;
+        }
+
+        .btn-danger {
+            background: #f44336;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #da190b;
+        }
+
+        .toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 15px;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 50px;
+            height: 26px;
+            background: #ccc;
+            border-radius: 13px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .toggle-switch.active {
+            background: #4CAF50;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            transition: left 0.3s;
+        }
+
+        .toggle-switch.active .toggle-slider {
+            left: 27px;
+        }
+
+        .exercise-item {
+            background: #f8f8f8;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+        }
+
+        body.dark .exercise-item {
+            background: #333;
+        }
+
+        .set-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px;
+            margin: 10px 0;
+            background: #f8f8f8;
+            border-radius: 8px;
+        }
+
+        body.dark .set-item {
+            background: #333;
+        }
+
+        .set-item.completed {
+            text-decoration: line-through;
+            opacity: 0.6;
+        }
+
+        .checkbox {
+            width: 24px;
+            height: 24px;
+            border: 2px solid #4CAF50;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .checkbox.checked::after {
+            content: '✓';
+            color: #4CAF50;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .timer-display {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #4CAF50;
+            color: white;
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-size: 24px;
+            font-weight: bold;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            z-index: 1500;
+            display: none;
+        }
+
+        .timer-display.show {
+            display: block;
+        }
+
+        .goals-list {
+            list-style: none;
+        }
+
+        .goal-item {
+            display: flex;
+            gap: 10px;
+            margin: 10px 0;
+            align-items: center;
+        }
+
+        .back-btn {
+            font-size: 24px;
+            cursor: pointer;
+            padding: 10px;
+        }
+
+        .exercise-header {
+            font-size: 28px;
+            font-weight: bold;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .context-menu {
+            position: fixed;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            z-index: 3000;
+            display: none;
+            min-width: 200px;
+        }
+
+        body.dark .context-menu {
+            background: #2a2a2a;
+        }
+
+        .context-menu.show {
+            display: block;
+        }
+
+        .context-menu-item {
+            padding: 12px 20px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .context-menu-item:hover {
+            background: rgba(0,0,0,0.05);
+        }
+
+        body.dark .context-menu-item:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        .selection-toolbar {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            padding: 15px 30px;
+            border-radius: 50px;
+            display: none;
+            gap: 20px;
+            align-items: center;
+            color: white;
+            z-index: 1500;
+        }
+
+        .selection-toolbar.show {
+            display: flex;
+        }
+
+        .timer-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="overlay" id="overlay"></div>
+    
+    <div class="sidebar" id="sidebar">
+        <div class="menu-item" onclick="showSettings()">
+            <span>⚙️</span>
+            <span>Налаштування</span>
+        </div>
+        <div class="menu-item" onclick="showGoals()">
+            <span>🎯</span>
+            <span>Цілі</span>
+        </div>
+    </div>
+
+    <div id="mainView">
+        <div class="header">
+            <button class="burger-btn" onclick="toggleSidebar()">☰</button>
+            <button class="add-btn" onclick="showAddDayModal()">+</button>
+        </div>
+        <div class="day-list" id="dayList"></div>
+    </div>
+
+    <div id="dayView" style="display: none;">
+        <div class="header">
+            <button class="back-btn" onclick="backToMain()">←</button>
+            <button class="add-btn" onclick="showExerciseList()">Додати вправу</button>
+        </div>
+        <div class="day-list" id="exerciseList"></div>
+    </div>
+
+    <div id="exerciseView" style="display: none;">
+        <div class="header">
+            <button class="back-btn" onclick="backToDayView()">←</button>
+            <button class="add-btn" onclick="addSet()">Додати підхід</button>
+        </div>
+        <div class="exercise-header" id="exerciseHeader"></div>
+        <div class="timer-controls" style="padding: 0 20px;">
+            <button class="btn btn-secondary" onclick="skipTimer()">Пропустити таймер</button>
+            <button class="btn btn-secondary" onclick="changeTimerDuration()">Змінити час</button>
+        </div>
+        <div class="day-list" id="setList"></div>
+    </div>
+
+    <div class="timer-display" id="timerDisplay">2:00</div>
+    <div class="selection-toolbar" id="selectionToolbar">
+        <span id="selectionCount">0 вибрано</span>
+        <button class="btn btn-danger" onclick="deleteSelected()">Видалити</button>
+        <button class="btn btn-secondary" onclick="cancelSelection()">Скасувати</button>
+    </div>
+
+    <div class="context-menu" id="contextMenu">
+        <div class="context-menu-item" onclick="editFromContext()">Редагувати</div>
+        <div class="context-menu-item" onclick="deleteFromContext()">Видалити</div>
+    </div>
+
+    <div class="modal" id="modal">
+        <div class="modal-content" id="modalContent"></div>
+    </div>
+
+    <script>
+        let data = {
+            days: [],
+            exercises: [],
+            goals: [],
+            darkMode: false,
+            timerDuration: 120
+        };
+
+        let currentView = 'main';
+        let currentDay = null;
+        let currentExercise = null;
+        let timerInterval = null;
+        let timerEndTime = null;
+        let selectionMode = false;
+        let selectedDays = new Set();
+        let draggedElement = null;
+        let contextTarget = null;
+
+        const icons = {
+            biceps: '💪',
+            chest: '🦸',
+            back: '🧍',
+            legs: '🦵',
+            shoulders: '🤸',
+            fullbody: '🏋️'
+        };
+
+        const exerciseIcons = {
+            dumbbell: '🏋️',
+            barbell: '🏋️‍♂️',
+            machine: '⚙️'
+        };
+
+        const colors = [
+            '#FFE5E5', '#E5F5FF', '#E5FFE5', '#FFF5E5', '#F5E5FF', '#FFE5F5'
+        ];
+
+        function loadData() {
+            const saved = localStorage.getItem('workoutData');
+            if (saved) {
+                data = JSON.parse(saved);
+                if (data.darkMode) {
+                    document.body.classList.add('dark');
+                }
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem('workoutData', JSON.stringify(data));
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('overlay');
+            sidebar.classList.toggle('open');
+            overlay.classList.toggle('show');
+        }
+
+        document.getElementById('overlay').onclick = function() {
+            document.getElementById('sidebar').classList.remove('open');
+            this.classList.remove('show');
+        };
+
+        function showAddDayModal() {
+            const content = `
+                <div class="modal-title">Новий день</div>
+                <input type="text" id="dayName" placeholder="Назва дня">
+                <div style="margin: 15px 0;">Оберіть іконку:</div>
+                <div class="icon-picker">
+                    ${Object.entries(icons).map(([key, icon]) => 
+                        `<div class="icon-option" onclick="selectIcon('${key}')" data-icon="${key}">${icon}</div>`
+                    ).join('')}
+                </div>
+                <div style="margin: 15px 0;">Оберіть колір:</div>
+                <div class="color-picker">
+                    ${colors.map((color, i) => 
+                        `<div class="color-option" onclick="selectColor('${color}')" data-color="${color}" style="background: ${color}"></div>`
+                    ).join('')}
+                </div>
+                <div style="display: flex; justify-content: flex-end; margin-top: 20px;">
+                    <button class="btn btn-secondary" onclick="closeModal()">Скасувати</button>
+                    <button class="btn btn-primary" onclick="createDay()">Створити</button>
+                </div>
+            `;
+            showModal(content);
+        }
+
+        let selectedIcon = 'biceps';
+        let selectedColor = colors[0];
+
+        function selectIcon(icon) {
+            selectedIcon = icon;
+            document.querySelectorAll('.icon-option').forEach(el => {
+                el.classList.toggle('selected', el.dataset.icon === icon);
+            });
+        }
+
+        function selectColor(color) {
+            selectedColor = color;
+            document.querySelectorAll('.color-option').forEach(el => {
+                el.classList.toggle('selected', el.dataset.color === color);
+            });
+        }
+
+        function createDay() {
+            const name = document.getElementById('dayName').value.trim();
+            if (!name) {
+                alert('Введіть назву дня');
+                return;
+            }
+            data.days.push({
+                id: Date.now(),
+                name,
+                icon: selectedIcon,
+                color: selectedColor,
+                exercises: []
+            });
+            saveData();
+            renderDays();
+            closeModal();
+        }
+
+        function renderDays() {
+            const list = document.getElementById('dayList');
+            list.innerHTML = data.days.map((day, index) => `
+                <div class="day-card ${selectedDays.has(day.id) ? 'selected' : ''}" 
+                     draggable="true"
+                     data-id="${day.id}"
+                     style="background: ${day.color}"
+                     onclick="handleDayClick(${day.id})"
+                     oncontextmenu="showContextMenu(event, ${day.id})"
+                     ondragstart="handleDragStart(event, ${index})"
+                     ondragover="handleDragOver(event)"
+                     ondrop="handleDrop(event, ${index})"
+                     ondragend="handleDragEnd(event)">
+                    <div class="day-icon">${icons[day.icon]}</div>
+                    <div class="day-info">
+                        <div class="day-name">${day.name}</div>
+                    </div>
+                    <div class="day-menu" onclick="event.stopPropagation(); showContextMenu(event, ${day.id})">⋮</div>
+                </div>
+            `).join('');
+
+            // Add long press support for mobile
+            document.querySelectorAll('.day-card').forEach(card => {
+                let pressTimer;
+                card.addEventListener('touchstart', (e) => {
+                    pressTimer = setTimeout(() => {
+                        selectionMode = true;
+                        const id = parseInt(card.dataset.id);
+                        toggleSelection(id);
+                    }, 500);
+                });
+                card.addEventListener('touchend', () => {
+                    clearTimeout(pressTimer);
+                });
+            });
+        }
+
+        function handleDayClick(id) {
+            if (selectionMode) {
+                toggleSelection(id);
+            } else {
+                openDay(id);
+            }
+        }
+
+        function toggleSelection(id) {
+            if (selectedDays.has(id)) {
+                selectedDays.delete(id);
+            } else {
+                selectedDays.add(id);
+            }
+            
+            if (selectedDays.size === 0) {
+                selectionMode = false;
+            }
+            
+            renderDays();
+            updateSelectionToolbar();
+        }
+
+        function updateSelectionToolbar() {
+            const toolbar = document.getElementById('selectionToolbar');
+            const count = document.getElementById('selectionCount');
+            
+            if (selectedDays.size > 0) {
+                toolbar.classList.add('show');
+                count.textContent = `${selectedDays.size} вибрано`;
+            } else {
+                toolbar.classList.remove('show');
+            }
+        }
+
+        function deleteSelected() {
+            if (confirm(`Видалити ${selectedDays.size} днів?`)) {
+                data.days = data.days.filter(day => !selectedDays.has(day.id));
+                selectedDays.clear();
+                selectionMode = false;
+                saveData();
+                renderDays();
+                updateSelectionToolbar();
+            }
+        }
+
+        function cancelSelection() {
+            selectedDays.clear();
+            selectionMode = false;
+            renderDays();
+            updateSelectionToolbar();
+        }
+
+        function handleDragStart(e, index) {
+            draggedElement = index;
+            e.currentTarget.classList.add('dragging');
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+        }
+
+        function handleDrop(e, index) {
+            e.preventDefault();
+            if (draggedElement !== null && draggedElement !== index) {
+                const item = data.days.splice(draggedElement, 1)[0];
+                data.days.splice(index, 0, item);
+                saveData();
+                renderDays();
+            }
+        }
+
+        function handleDragEnd(e) {
+            e.currentTarget.classList.remove('dragging');
+            draggedElement = null;
+        }
+
+        function showContextMenu(e, id) {
+            e.preventDefault();
+            e.stopPropagation();
+            contextTarget = id;
+            const menu = document.getElementById('contextMenu');
+            menu.style.left = e.pageX + 'px';
+            menu.style.top = e.pageY + 'px';
+            menu.classList.add('show');
+            
+            setTimeout(() => {
+                document.addEventListener('click', hideContextMenu);
+            }, 0);
+        }
+
+        function hideContextMenu() {
+            document.getElementById('contextMenu').classList.remove('show');
+            document.removeEventListener('click', hideContextMenu);
+        }
+
+        function editFromContext() {
+            const day = data.days.find(d => d.id === contextTarget);
+            if (!day) return;
+            
+            selectedIcon = day.icon;
+            selectedColor = day.color;
+            
+            const content = `
+                <div class="modal-title">Редагувати день</div>
+                <input type="text" id="dayName" value="${day.name}">
+                <div style="margin: 15px 0;">Оберіть іконку:</div>
+                <div class="icon-picker">
+                    ${Object.entries(icons).map(([key, icon]) => 
+                        `<div class="icon-option ${key === day.icon ? 'selected' : ''}" onclick="selectIcon('${key}')" data-icon="${key}">${icon}</div>`
+                    ).join('')}
+                </div>
+                <div style="margin: 15px 0;">Оберіть колір:</div>
+                <div class="color-picker">
+                    ${colors.map((color) => 
+                        `<div class="color-option ${color === day.color ? 'selected' : ''}" onclick="selectColor('${color}')" data-color="${color}" style="background: ${color}"></div>`
+                    ).join('')}
+                </div>
+                <div style="display: flex; justify-content: flex-end; margin-top: 20px;">
+                    <button class="btn btn-secondary" onclick="closeModal()">Скасувати</button>
+                    <button class="btn btn-primary" onclick="saveEditDay(${contextTarget})">Зберегти</button>
+                </div>
+            `;
+            showModal(content);
+            hideContextMenu();
+        }
+
+        function saveEditDay(id) {
+            const day = data.days.find(d => d.id === id);
+            const name = document.getElementById('dayName').value.trim();
+            if (!name) {
+                alert('Введіть назву дня');
+                return;
+            }
+            day.name = name;
+            day.icon = selectedIcon;
+            day.color = selectedColor;
+            saveData();
+            renderDays();
+            closeModal();
+        }
+
+        function deleteFromContext() {
+            if (confirm('Видалити цей день?')) {
+                data.days = data.days.filter(d => d.id !== contextTarget);
+                saveData();
+                renderDays();
+            }
+            hideContextMenu();
+        }
+
+        function openDay(id) {
+            currentDay = data.days.find(d => d.id === id);
+            document.getElementById('mainView').style.display = 'none';
+            document.getElementById('dayView').style.display = 'block';
+            renderExercises();
+        }
+
+        function backToMain() {
+            currentDay = null;
+            document.getElementById('mainView').style.display = 'block';
+            document.getElementById('dayView').style.display = 'none';
+            renderDays();
+        }
+
+        function showExerciseList() {
+            const content = `
+                <div class="modal-title">Додати вправу</div>
+                <button class="btn btn-primary" style="width: 100%; margin: 10px 0;" onclick="showAddExerciseModal()">+ Нова вправа</button>
+                <div style="margin: 20px 0;">Існуючі вправи:</div>
+                ${data.exercises.map(ex => `
+                    <div class="exercise-item" onclick="addExerciseToDay(${ex.id})">
+                        <span>${exerciseIcons[ex.icon]}</span>
+                        <span>${ex.name}</span>
+                    </div>
+                `).join('') || '<p style="text-align: center; color: #999;">Немає вправ</p>'}
+                <div style="display: flex; justify-content: flex-end; margin-top: 20px;">
+                    <button class="btn btn-secondary" onclick="closeModal()">Закрити</button>
+                </div>
+            `;
+            showModal(content);
+        }
+
+        function showAddExerciseModal() {
+            let selExIcon = 'dumbbell';
+            const content = `
+                <div class="modal-title">Нова вправа</div>
+                <input type="text" id="exerciseName" placeholder="Назва вправи">
+                <div style="margin: 15px 0;">Оберіть іконку:</div>
+                <div class="icon-picker">
+                    ${Object.entries(exerciseIcons).map(([key, icon]) => 
+                        `<div class="icon-option ${key === 'dumbbell' ? 'selected' : ''}" onclick="selectExerciseIcon('${key}')" data-icon="${key}">${icon}</div>`
+                    ).join('')}
+                </div>
+                <div style="display: flex; justify-content: flex-end; margin-top: 20px;">
+                    <button class="btn btn-secondary" onclick="showExerciseList()">Назад</button>
+                    <button class="btn btn-primary" onclick="createExercise()">Створити</button>
+                </div>
+            `;
+            showModal(content);
+            window.selectedExIcon = selExIcon;
+        }
+
+        function selectExerciseIcon(icon) {
+            window.selectedExIcon = icon;
+            document.querySelectorAll('.icon-option').forEach(el => {
+                el.classList.toggle('selected', el.dataset.icon === icon);
+            });
+        }
+
+        function createExercise() {
+            const name = document.getElementById('exerciseName').value.trim();
+            if (!name) {
+                alert('Введіть назву вправи');
+                return;
+            }
+            const exercise = {
+                id: Date.now(),
+                name,
+                icon: window.selectedExIcon || 'dumbbell',
+                sets: []
+            };
+            data.exercises.push(exercise);
+            saveData();
+            addExerciseToDay(exercise.id);
+            closeModal();
+        }
+
+        function addExerciseToDay(exerciseId) {
+            if (!currentDay.exercises.includes(exerciseId)) {
+                currentDay.exercises.push(exerciseId);
+                saveData();
+            }
+            renderExercises();
+            closeModal();
+        }
+
+        function renderExercises() {
+            const list = document.getElementById('exerciseList');
+            const dayExercises = currentDay.exercises.map(id => 
+                data.exercises.find(ex => ex.id === id)
+            ).filter(ex => ex);
+            
+            list.innerHTML = dayExercises.map(ex => `
+                <div class="exercise-item" onclick="openExercise(${ex.id})">
+                    <span>${exerciseIcons[ex.icon]}</span>
+                    <span>${ex.name}</span>
+                </div>
+            `).join('') || '<p style="text-align: center; color: #999; padding: 20px;">Немає вправ</p>';
+        }
+
+        function openExercise(id) {
+            currentExercise = data.exercises.find(ex => ex.id === id);
+            document.getElementById('dayView').style.display = 'none';
+            document.getElementById('exerciseView').style.display = 'block';
+            document.getElementById('exerciseHeader').textContent = currentExercise.name;
+            renderSets();
+        }
+
+        function backToDayView() {
+            currentExercise = null;
+            document.getElementById('dayView').style.display = 'block';
+            document.getElementById('exerciseView').style.display = 'none';
+            renderExercises();
+        }
+
+        function addSet() {
+            const setNumber = currentExercise.sets.length + 1;
+            currentExercise.sets.push({
+                id: Date.now(),
+                number: setNumber,
+                completed: false
+            });
+            saveData();
+            renderSets();
+        }
+
+        function renderSets() {
+            const list = document.getElementById('setList');
+            list.innerHTML = currentExercise.sets.map((set, index) => `
+                <div class="set-item ${set.completed ? 'completed' : ''}">
+                    <span>Підхід ${index + 1}</span>
+                    <div class="checkbox ${set.completed ? 'checked' : ''}" onclick="toggleSet(${set.id})"></div>
+                </div>
+            `).join('') || '<p style="text-align: center; color: #999; padding: 20px;">Немає підходів</p>';
+        }
+
+        function toggleSet(setId) {
+            const set = currentExercise.sets.find(s => s.id === setId);
+            if (!set) return;
+            
+            set.completed = !set.completed;
+            saveData();
+            renderSets();
+            
+            if (set.completed) {
+                startTimer();
+            } else {
+                stopTimer();
+            }
+        }
+
+        function startTimer() {
+            stopTimer();
+            timerEndTime = Date.now() + (data.timerDuration * 1000);
+            updateTimerDisplay();
+            
+            const display = document.getElementById('timerDisplay');
+            display.classList.add('show');
+            
+            timerInterval = setInterval(() => {
+                const remaining = timerEndTime - Date.now();
+                if (remaining <= 0) {
+                    stopTimer();
+                    vibratePhone();
+                } else {
+                    updateTimerDisplay();
+                }
+            }, 100);
+        }
+
+        function updateTimerDisplay() {
+            const remaining = Math.max(0, timerEndTime - Date.now());
+            const minutes = Math.floor(remaining / 60000);
+            const seconds = Math.floor((remaining % 60000) / 1000);
+            document.getElementById('timerDisplay').textContent = 
+                `${minutes}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            document.getElementById('timerDisplay').classList.remove('show');
+        }
+
+        function skipTimer() {
+            stopTimer();
+        }
+
+        function changeTimerDuration() {
+            const newDuration = prompt('Введіть тривалість таймера (секунди):', data.timerDuration);
+            if (newDuration && !isNaN(newDuration) && newDuration > 0) {
+                data.timerDuration = parseInt(newDuration);
+                saveData();
+                alert(`Тривалість таймера змінено на ${data.timerDuration} секунд`);
+            }
+        }
+
+        function vibratePhone() {
+            if ('vibrate' in navigator) {
+                navigator.vibrate([200, 100, 200]);
+            }
+        }
+
+        function showSettings() {
+            const content = `
+                <div class="modal-title">Налаштування</div>
+                <div class="toggle">
+                    <span>Темна тема</span>
+                    <div class="toggle-switch ${data.darkMode ? 'active' : ''}" onclick="toggleDarkMode()">
+                        <div class="toggle-slider"></div>
+                    </div>
+                </div>
+                <div style="display: flex; justify-content: flex-end; margin-top: 20px;">
+                    <button class="btn btn-primary" onclick="closeModal()">Закрити</button>
+                </div>
+            `;
+            showModal(content);
+            toggleSidebar();
+        }
+
+        function toggleDarkMode() {
+            data.darkMode = !data.darkMode;
+            document.body.classList.toggle('dark');
+            saveData();
+            showSettings();
+        }
+
+        function showGoals() {
+            const content = `
+                <div class="modal-title">Цілі</div>
+                <ul class="goals-list" id="goalsList">
+                    ${data.goals.map((goal, i) => `
+                        <li class="goal-item">
+                            <input type="text" value="${goal}" onchange="updateGoal(${i}, this.value)" style="flex: 1;">
+                            <button class="btn btn-danger" onclick="deleteGoal(${i})">✕</button>
+                        </li>
+                    `).join('')}
+                </ul>
+                <button class="btn btn-primary" style="width: 100%; margin: 10px 0;" onclick="addGoal()">+ Додати ціль</button>
+                <div style="display: flex; justify-content: flex-end; margin-top: 20px;">
+                    <button class="btn btn-primary" onclick="closeModal()">Закрити</button>
+                </div>
+            `;
+            showModal(content);
+            toggleSidebar();
+        }
+
+        function addGoal() {
+            data.goals.push('');
+            saveData();
+            showGoals();
+        }
+
+        function updateGoal(index, value) {
+            data.goals[index] = value;
+            saveData();
+        }
+
+        function deleteGoal(index) {
+            data.goals.splice(index, 1);
+            saveData();
+            showGoals();
+        }
+
+        function showModal(content) {
+            document.getElementById('modalContent').innerHTML = content;
+            document.getElementById('modal').classList.add('show');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('show');
+        }
+
+        // Initialize
+        loadData();
+        renderDays();
+
+        // Handle timer in background
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && timerEndTime) {
+                const remaining = timerEndTime - Date.now();
+                if (remaining <= 0) {
+                    stopTimer();
+                    vibratePhone();
+                } else {
+                    updateTimerDisplay();
+                }
+            }
+        });
+    </script>
+</body>
+</html>
